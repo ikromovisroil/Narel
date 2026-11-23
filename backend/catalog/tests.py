@@ -101,3 +101,41 @@ class SeoTests(APITestCase):
         self.assertIn("<loc>http://testserver/product/bor-mahsulot</loc>", xml)
         for hidden in ("nofaol", "ochirilgan", "ochirilgan-kat", "catalog/eski"):
             self.assertNotIn(hidden + "<", xml)
+
+
+class ProductRatingTests(APITestCase):
+    def test_default_and_average(self):
+        from django.contrib.auth.models import User
+        from comments.models import Comment
+        cat = Category.objects.create(name="C", slug="c")
+        rated = Product.objects.create(name="A", slug="a", category=cat, price=1, stock=1)
+        plain = Product.objects.create(name="B", slug="b", category=cat, price=1, stock=1)
+        u = User.objects.create_user("u", password="x")
+        top = Comment.objects.create(product=rated, user=u, text="a", rating=5)
+        Comment.objects.create(product=rated, user=u, text="b", rating=4)
+        Comment.objects.create(product=rated, user=u, text="yashirin", rating=1, is_hidden=True)
+        Comment.objects.create(product=rated, user=u, text="javob", rating=1, parent=top)
+
+        data = self.client.get("/api/products/").json()
+        items = {p["slug"]: p for p in data["results"]}
+        self.assertEqual((items["a"]["rating"], items["a"]["ratings_count"]), (4.5, 2))
+        self.assertEqual((items["b"]["rating"], items["b"]["ratings_count"]), (5.0, 0))
+        one = self.client.get("/api/products/a/").json()
+        self.assertEqual((one["rating"], one["ratings_count"]), (4.5, 2))
+        self.assertEqual(plain.comments.count(), 0)
+
+
+class ProductViewsTests(APITestCase):
+    def test_view_counter(self):
+        cat = Category.objects.create(name="C", slug="c")
+        p = Product.objects.create(name="A", slug="a", category=cat, price=1, stock=1)
+        Product.objects.create(name="B", slug="yopiq", category=cat, price=1, is_active=False)
+        before = Product.objects.get(pk=p.pk).updated_at
+
+        self.client.get("/api/products/a/")  # oddiy o'qish sanalmaydi
+        self.assertEqual(Product.objects.get(pk=p.pk).views, 0)
+        r = self.client.post("/api/products/a/view/", HTTP_AUTHORIZATION="Bearer eskirgan")
+        self.assertEqual((r.status_code, r.data["views"]), (200, 1))
+        self.assertEqual(self.client.get("/api/products/").json()["results"][0]["views"] >= 0, True)
+        self.assertEqual(Product.objects.get(pk=p.pk).updated_at, before)
+        self.assertEqual(self.client.post("/api/products/yopiq/view/").status_code, 404)

@@ -2,9 +2,12 @@ import django_filters
 from django.db.models import Prefetch, Case, F, IntegerField, Q, Value, When
 from django.db.models.functions import Abs
 from django_filters.rest_framework import DjangoFilterBackend
+from django.http import Http404
 from rest_framework import viewsets
 from rest_framework.decorators import action
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.filters import OrderingFilter, SearchFilter
 
 from .i18n import has_cyrillic, to_latin
@@ -103,6 +106,18 @@ class ProductViewSet(viewsets.ReadOnlyModelViewSet):
 
     def get_serializer_class(self):
         return ProductDetailSerializer if self.action == "retrieve" else ProductListSerializer
+
+    throttle_scope = "product_view"  # faqat view amalida ishlaydi
+
+    @action(detail=True, methods=["post"], permission_classes=[AllowAny], authentication_classes=[],
+            throttle_classes=[ScopedRateThrottle])
+    def view(self, request, slug=None):
+        """Ko'rishlar sonini +1 qiladi. Sayt har mahsulotga bir seansda bir marta yuboradi.
+        queryset.update — updated_at o'zgarmaydi (sitemap sanasi buzilmaydi)."""
+        qs = Product.objects.alive().filter(is_active=True, slug=slug)
+        if not qs.update(views=F("views") + 1):
+            raise Http404
+        return Response({"views": qs.values_list("views", flat=True).first()})
 
     SIMILAR_LIMIT = 10
 

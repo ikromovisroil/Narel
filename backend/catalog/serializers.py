@@ -1,4 +1,7 @@
+from django.db.models import Avg, Count
 from rest_framework import serializers
+
+from comments.models import Comment
 
 from .i18n import get_lang, localized
 from .models import Banner, Brand, Category, Product, ProductImage, ProductSpec
@@ -58,8 +61,22 @@ class ProductSpecSerializer(LangMixin, serializers.ModelSerializer):
         return localized(obj, "value", self.lang)
 
 
+DEFAULT_RATING = 5.0  # hali baholanmagan mahsulot uchun
+
+
+def ratings_for(product_ids):
+    """{mahsulot_id: (o'rtacha baho, baholar soni)}. Izohlar sahifasidagi xulosa bilan bir xil qoida:
+    faqat ko'rinadigan asosiy izohlar."""
+    rows = (Comment.objects.filter(product_id__in=product_ids, parent__isnull=True, is_hidden=False,
+                                   rating__isnull=False)
+            .order_by().values("product_id").annotate(avg=Avg("rating"), n=Count("id")))
+    return {r["product_id"]: (round(r["avg"], 1), r["n"]) for r in rows}
+
+
 class ProductListSerializer(LangMixin, serializers.ModelSerializer):
     name = serializers.SerializerMethodField()
+    rating = serializers.SerializerMethodField()
+    ratings_count = serializers.SerializerMethodField()
     brand = BrandSerializer(read_only=True)
     category = serializers.SlugRelatedField(slug_field="slug", read_only=True)
 
@@ -67,11 +84,29 @@ class ProductListSerializer(LangMixin, serializers.ModelSerializer):
         model = Product
         fields = [
             "id", "name", "slug", "price", "old_price", "discount_percent",
-            "monthly_price", "stock", "image", "brand", "category", "is_hit", "is_new",
+            "monthly_price", "stock", "image", "brand", "category", "is_hit", "is_new", "rating", "ratings_count",
+            "views",
         ]
 
     def get_name(self, obj):
         return localized(obj, "name", self.lang)
+
+    def _rating(self, obj):
+        # Ro'yxatda baholar bitta so'rov bilan olinadi (har mahsulotga alohida so'rov ketmasin)
+        root = self.parent
+        if isinstance(root, serializers.ListSerializer) and root.instance is not None:
+            if not hasattr(root, "_ratings"):
+                root._ratings = ratings_for([p.pk for p in root.instance])
+            ratings = root._ratings
+        else:
+            ratings = ratings_for([obj.pk])
+        return ratings.get(obj.pk, (DEFAULT_RATING, 0))
+
+    def get_rating(self, obj) -> float:
+        return self._rating(obj)[0]
+
+    def get_ratings_count(self, obj) -> int:
+        return self._rating(obj)[1]
 
 
 class ProductDetailSerializer(ProductListSerializer):

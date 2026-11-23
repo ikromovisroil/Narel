@@ -10,6 +10,13 @@ export const HeartIcon = ({ size = 22, filled = false }) => (
   </svg>
 )
 
+export const EyeIcon = ({ size = 16 }) => (
+  <svg {...base(size)}>
+    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z" />
+    <circle cx="12" cy="12" r="3" />
+  </svg>
+)
+
 export const CartIcon = ({ size = 22 }) => (
   <svg {...base(size)}>
     <circle cx="9" cy="20" r="1.4" /><circle cx="18" cy="20" r="1.4" />

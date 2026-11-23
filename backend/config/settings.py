@@ -158,7 +158,8 @@ REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 12,
     # Izoh yozish: bir foydalanuvchi daqiqasiga 10 tagacha
-    "DEFAULT_THROTTLE_RATES": {"comments": "10/min", "password": "10/min", "otp": "5/min", "otp_verify": "10/min"},
+    "DEFAULT_THROTTLE_RATES": {"comments": "10/min", "password": "10/min", "otp": "5/min", "otp_verify": "10/min",
+                                "product_view": "60/min"},
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     # Limitlar uchun IP: proksi soni (yuqoridagi NUM_PROXIES)
     "NUM_PROXIES": NUM_PROXIES,

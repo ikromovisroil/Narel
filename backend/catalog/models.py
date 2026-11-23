@@ -88,6 +88,7 @@ class Product(SoftDeleteMixin, models.Model):
     is_active = models.BooleanField("Faol", default=True)
     is_hit = models.BooleanField("Xit savdo", default=False)
     is_new = models.BooleanField("Yangi", default=False)
+    views = models.PositiveIntegerField("Ko'rishlar soni", default=0, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     # O'chirilgan (yashirilgan): saytda va admin panelda ko'rinmaydi, Django admin'da qoladi va qaytarsa bo'ladi.

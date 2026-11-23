@@ -62,6 +62,16 @@ export default function ProductPage() {
       .catch(() => setError(true))
   }, [slug])
 
+  // Ko'rishlar soni: bir seansda bir mahsulot bir marta sanaladi
+  useEffect(() => {
+    const key = `viewed:${slug}`
+    try {
+      if (sessionStorage.getItem(key)) return
+      sessionStorage.setItem(key, '1')
+    } catch { /* brauzer xotirasi yopiq */ }
+    api(`/products/${slug}/view/`, { method: 'POST', auth: false }).catch(() => {})
+  }, [slug])
+
   if (error) return <div className="empty">{t('Mahsulot topilmadi')}</div>
   if (!p) return <div className="muted">{t('Yuklanmoqda...')}</div>
 
