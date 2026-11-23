@@ -281,4 +281,8 @@ export default {
   'buyurtma tasdiqlangach aniqlashtiriladi': 'уточним после подтверждения заказа',
   "O'xshash mahsulotlar": 'Похожие товары',
   'Dasturchi': 'Разработчик',
+  'Oldingi rasm': 'Предыдущее фото',
+  'Keyingi rasm': 'Следующее фото',
+  'Rasmni kattalashtirish': 'Увеличить фото',
+  'Rasm': 'Фото',
 }

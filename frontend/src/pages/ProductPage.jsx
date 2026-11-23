@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, formatPrice } from '../api'
 import Comments from '../components/Comments'
+import Gallery from '../components/Gallery'
 import SimilarProducts from '../components/SimilarProducts'
 import { HeartIcon } from '../components/Icons'
-import { ProductImage } from '../components/ProductCard'
 import { pickupWhere } from '../components/StoreInfo'
 import { t } from '../i18n'
 import { absUrl, useSeo } from '../seo'
@@ -16,7 +16,6 @@ export default function ProductPage() {
   const { addToCart, cart, isFavorite, toggleFavorite, installmentMonths, monthly, storeInfo } = useStore()
   const [p, setP] = useState(null)
   const [error, setError] = useState(false)
-  const [img, setImg] = useState(null)
   const [tab, setTab] = useState('specs')
   const tabsRef = useRef(null)
   // "Barcha xususiyatlar" — xususiyatlar tabini ochib, unga silliq tushadi (sarlavha ostida qolmasin)
@@ -58,7 +57,7 @@ export default function ProductPage() {
   useEffect(() => {
     setP(null); setError(false)
     api(`/products/${slug}/`, { auth: false })
-      .then(d => { setP(d); setImg(d.image || d.images[0]?.image || null) })
+      .then(setP)
       .catch(() => setError(true))
   }, [slug])
 
@@ -75,7 +74,7 @@ export default function ProductPage() {
   if (error) return <div className="empty">{t('Mahsulot topilmadi')}</div>
   if (!p) return <div className="muted">{t('Yuklanmoqda...')}</div>
 
-  const gallery = [p.image, ...p.images.map(i => i.image)].filter(Boolean)
+  const gallery = [...new Set([p.image, ...p.images.map(i => i.image)].filter(Boolean))]
   const inCart = cart.some(i => i.id === p.id)
 
   return (
@@ -91,18 +90,7 @@ export default function ProductPage() {
       </div>
 
       <div className="product">
-        <div className="gallery">
-          <div className="gallery-main"><ProductImage src={img} alt={p.name} /></div>
-          {gallery.length > 1 && (
-            <div className="thumbs">
-              {gallery.map(src => (
-                <button key={src} className={src === img ? 'on' : ''} onClick={() => setImg(src)}>
-                  <img src={src} alt="" />
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        <Gallery key={p.id} images={gallery} alt={p.name} />
 
         <div className="product-info">
           <h3>{t('Asosiy xususiyatlar')}</h3>
