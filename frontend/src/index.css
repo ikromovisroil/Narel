@@ -133,6 +133,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 8px 0; width: 100%;
 .section { margin: 32px 0; }
 .section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
 .section-head a { color: var(--primary); }
+.feed-more { display: flex; justify-content: center; align-items: center; min-height: 64px; padding: 16px 0; }
 .hscroll { position: relative; }
 .hs-track { display: flex; gap: 10px; overflow-x: auto; scroll-behavior: smooth; scrollbar-width: none; padding: 2px; }
 .hs-track::-webkit-scrollbar { display: none; }

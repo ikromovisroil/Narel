@@ -285,4 +285,5 @@ export default {
   'Keyingi rasm': 'Следующее фото',
   'Rasmni kattalashtirish': 'Увеличить фото',
   'Rasm': 'Фото',
+  'Qayta urinish': 'Повторить',
 }
