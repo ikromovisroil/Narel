@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
+import { FeedMore, useInfiniteProducts } from '../components/InfiniteFeed'
 import ProductCard from '../components/ProductCard'
 import { pickupWhere } from '../components/StoreInfo'
 import { t } from '../i18n'
@@ -18,7 +19,7 @@ function BannerSlider({ banners }) {
   const b = banners[i]
   return (
     <div className="slider" style={b.image ? { backgroundImage: `url(${b.image})` } : undefined}>
-      <div className={`slide slide-${i % 3}`}>
+      <div className={`slide ${b.image ? 'slide-img' : `slide-${i % 3}`}`}>
         <h2>{b.title}</h2>
         {b.subtitle && <p>{b.subtitle}</p>}
         <Link className="btn btn-light" to={b.link || '/catalog'}>{t('Batafsil')}</Link>
@@ -52,50 +53,13 @@ function Section({ title, query, more }) {
 
 // Barcha mahsulotlar: pastga tushgan sari keyingi sahifa o'zi yuklanadi (cheksiz lenta)
 function AllProducts() {
-  const [items, setItems] = useState([])
-  const [page, setPage] = useState(1)
-  const [hasMore, setHasMore] = useState(true)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState(false)
-  const [retry, setRetry] = useState(0)
-  const sentinel = useRef(null)
-
-  useEffect(() => {
-    let alive = true
-    setLoading(true)
-    setError(false)
-    api(`/products/?page=${page}`, { auth: false })
-      .then(r => {
-        if (!alive) return
-        setItems(prev => {
-          const seen = new Set(prev.map(p => p.id))
-          return [...prev, ...r.results.filter(p => !seen.has(p.id))]
-        })
-        setHasMore(Boolean(r.next))
-      })
-      .catch(() => alive && setError(true))
-      .finally(() => alive && setLoading(false))
-    return () => { alive = false }
-  }, [page, retry])
-
-  useEffect(() => {
-    const el = sentinel.current
-    if (!el || !hasMore || loading || error) return
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) setPage(p => p + 1) },
-                                        { rootMargin: '800px 0px' })
-    io.observe(el)
-    return () => io.disconnect()
-  }, [hasMore, loading, error])
-
-  if (!loading && !error && !items.length) return null
+  const feed = useInfiniteProducts('')
+  if (!feed.loading && !feed.error && !feed.items.length) return null
   return (
     <section className="section">
       <div className="section-head"><h2>🛍 {t('Barcha mahsulotlar')}</h2></div>
-      <div className="grid">{items.map(p => <ProductCard key={p.id} p={p} />)}</div>
-      <div ref={sentinel} className="feed-more">
-        {loading && <span className="muted">{t('Yuklanmoqda...')}</span>}
-        {error && <button className="btn" onClick={() => setRetry(n => n + 1)}>{t('Qayta urinish')}</button>}
-      </div>
+      <div className="grid">{feed.items.map(p => <ProductCard key={p.id} p={p} />)}</div>
+      <FeedMore feed={feed} />
     </section>
   )
 }

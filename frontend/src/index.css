@@ -122,6 +122,10 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 8px 0; width: 100%;
 .slide-0 { background: linear-gradient(120deg, #1f5eff, #6b3bff); }
 .slide-1 { background: linear-gradient(120deg, #ff6a00, #ff2f6d); }
 .slide-2 { background: linear-gradient(120deg, #0f9b8e, #1f5eff); }
+/* Rasmli banner: rasm ko'rinib tursin, chap tomonda matn o'qilishi uchun yengil soya */
+.slider:has(.slide-img) { background-position: right center; background-color: #1f5eff; }
+.slide-img { background: linear-gradient(90deg, rgba(8, 18, 48, .55), rgba(8, 18, 48, .15) 55%, transparent 75%); }
+.slide-img h2, .slide-img p { text-shadow: 0 2px 12px rgba(0, 0, 0, .25); }
 .dots { position: absolute; bottom: 16px; left: 48px; display: flex; gap: 8px; }
 .dots button { width: 10px; height: 10px; border-radius: 50%; border: 0; background: rgba(255,255,255,.5); padding: 0; }
 .dots button.on { background: #fff; width: 28px; border-radius: 5px; }
