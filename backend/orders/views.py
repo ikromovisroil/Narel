@@ -28,6 +28,10 @@ class OrderViewSet(
     serializer_class = OrderSerializer
     permission_classes = [permissions.IsAuthenticated]
     pagination_class = OrderPagination
+    throttle_scope = "orders"  # ko'plab soxta buyurtma bilan omborchini band qilib qo'ymasin
+
+    def get_throttles(self):
+        return [ScopedRateThrottle()] if self.action == "create" else []
 
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):  # Swagger sxemasini yaratishda foydalanuvchi yo'q

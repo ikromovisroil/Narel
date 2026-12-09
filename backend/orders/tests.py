@@ -75,11 +75,12 @@ class DeliverySettingsTests(APITestCase):
     def test_admin_changes_expected_date_customer_sees_it(self):
         order = self.order("courier").data
         self.client.force_authenticate(self.boss)
-        r = self.client.patch(f"/api/admin/orders/{order['id']}/", {"expected_date": "2026-12-01", "status": "shipped"}, format="json")
+        day = (timezone.localdate() + timedelta(days=5)).isoformat()  # o'tgan sana qabul qilinmaydi
+        r = self.client.patch(f"/api/admin/orders/{order['id']}/", {"expected_date": day, "status": "shipped"}, format="json")
         self.assertEqual(r.status_code, 200, r.data)
         self.client.force_authenticate(self.client_user)
         mine = self.client.get("/api/orders/").json()["results"][0]
-        self.assertEqual((mine["status"], mine["expected_date"]), ("shipped", "2026-12-01"))
+        self.assertEqual((mine["status"], mine["expected_date"]), ("shipped", day))
         self.assertEqual(Order.objects.get(pk=order["id"]).total, 200_000)
 
 

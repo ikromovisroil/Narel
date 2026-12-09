@@ -6,7 +6,7 @@ from rest_framework.response import Response
 from dashboard.views import AdminMixin
 
 from .models import SECTIONS
-from .serializers import StaffSerializer
+from .serializers import StaffSerializer, outranks
 
 User = get_user_model()
 
@@ -26,6 +26,9 @@ class StaffViewSet(AdminMixin, viewsets.ModelViewSet):
             return Response({"detail": "O'zingizni o'chira olmaysiz."}, status=status.HTTP_400_BAD_REQUEST)
         if target.is_superuser and not request.user.is_superuser:
             return Response({"detail": "Super adminni faqat super admin o'chira oladi."}, status=status.HTTP_403_FORBIDDEN)
+        if not request.user.is_superuser and outranks(target, request.user):
+            return Response({"detail": "Sizda yo'q ruxsatlarga ega xodimni faqat super admin o'chira oladi."},
+                            status=status.HTTP_403_FORBIDDEN)
         return super().destroy(request, *args, **kwargs)
 
     @action(detail=False, methods=["get"])

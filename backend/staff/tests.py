@@ -135,6 +135,20 @@ class StaffManagementTests(APITestCase):
         self.boss.refresh_from_db()
         self.assertTrue(self.boss.is_active)
 
+    def test_cannot_take_over_higher_staff(self):
+        """Ruxsati kattaroq xodimning parolini almashtirib, uning nomidan kirib bo'lmaydi."""
+        admin = make_staff("sozlovchi", {"settings": ["view", "change"]})
+        peer = make_staff("operator", {"orders": ["view"]})
+        self.client.force_authenticate(self.manager)
+        url = f"/api/admin/staff/{admin.id}/"
+        self.assertEqual(self.client.patch(url, {"password": "Boshqa-Parol-2026"}, format="json").status_code, 400)
+        self.assertEqual(self.client.delete(url).status_code, 403)
+        admin.refresh_from_db()
+        self.assertFalse(admin.check_password("Boshqa-Parol-2026"))
+        # O'zidan kichik ruxsatli xodimni boshqarishi mumkin
+        r = self.client.patch(f"/api/admin/staff/{peer.id}/", {"password": "Boshqa-Parol-2026"}, format="json")
+        self.assertEqual(r.status_code, 200, r.data)
+
     def test_cannot_lock_yourself(self):
         self.client.force_authenticate(self.manager)
         url = f"/api/admin/staff/{self.manager.id}/"

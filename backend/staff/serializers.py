@@ -9,6 +9,13 @@ from .models import SECTION_CODES, StaffProfile, clean_permissions, effective_pe
 User = get_user_model()
 
 
+def outranks(target, actor):
+    """Xodimda (target) actor'da yo'q biror amal bormi. Faol bo'lmasa ham saqlangan ruxsatlari hisobga olinadi."""
+    theirs = clean_permissions(getattr(getattr(target, "staff_profile", None), "permissions", {}))
+    mine = effective_permissions(actor)
+    return any(a not in mine.get(code, []) for code, actions in theirs.items() for a in actions)
+
+
 class StaffSerializer(serializers.ModelSerializer):
     position = serializers.CharField(source="staff_profile.position", required=False, allow_blank=True, default="")
     permissions = serializers.JSONField(required=False)
@@ -75,6 +82,11 @@ class StaffSerializer(serializers.ModelSerializer):
         if not actor.is_superuser:
             if wants_super or (target and target.is_superuser):
                 raise serializers.ValidationError("Super adminni faqat super admin yarata yoki o'zgartira oladi.")
+            if target and target.pk != actor.pk and outranks(target, actor):
+                # Aks holda kattaroq ruxsatli xodimning parolini almashtirib, uning nomidan kirib olish mumkin edi
+                raise serializers.ValidationError(
+                    "Sizda yo'q ruxsatlarga ega xodimni faqat super admin o'zgartira oladi."
+                )
 
         if target and target.pk == actor.pk:
             # O'zini bloklab yoki huquqini kamaytirib qo'ymasin
