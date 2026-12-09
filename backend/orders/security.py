@@ -1,4 +1,6 @@
 """Xavfsizlik yordamchilari: mijozning haqiqiy IP manzili va parolni tanlab buzishdan himoya."""
+import hashlib
+
 from django.conf import settings
 from django.core.cache import cache
 
@@ -24,7 +26,9 @@ def client_ip(request):
 
 
 def _keys(username, ip):
-    keys = [f"login-fail:u:{(username or '').strip().lower()}"]
+    # Login xeshlanadi: uzun "login" bilan katta kalitlar yasab keshni to'ldirib bo'lmasin
+    name = hashlib.sha256((username or "").strip().lower().encode()).hexdigest()[:32]
+    keys = [f"login-fail:u:{name}"]
     if ip:
         keys.append(f"login-fail:ip:{ip}")
     return keys

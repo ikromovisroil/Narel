@@ -282,9 +282,12 @@ class ThumbnailTests(APITestCase):
         again.close()
 
     def test_bad_paths_rejected(self):
+        from .thumbs import thumb_url
+
         name = self.p.image.name
         for path in (f"/media/thumbs/400/{name}.1.webp",               # mtime mos emas
                      f"/media/thumbs/999/{name}.1.webp",               # ruxsat yo'q kenglik
                      "/media/thumbs/400/products/../../etc/passwd.1.webp",
+                     thumb_url(self.p.image).replace("products/", "products/./"),  # kanonik bo'lmagan nom
                      "/media/thumbs/400/brands/x.png.1.webp"):         # mahsulot rasmi emas
             self.assertEqual(self.client.get(path).status_code, 404, path)

@@ -50,11 +50,12 @@ services:
       redis:
         condition: service_healthy
 
-  # Tezkor kesh: faqat xotirada (diskka yozilmaydi), 128 MB dan oshsa eng eski kalitlar chiqariladi
+  # Tezkor kesh: faqat xotirada (diskka yozilmaydi). To'lsa muddati eng yaqin kalit chiqariladi (volatile-ttl),
+  # shuning uchun kirish bloklari va limitlar ko'p "axlat" kalit bilan siqib chiqarilmaydi
   redis:
     image: redis:7-alpine
     restart: unless-stopped
-    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "256mb", "--maxmemory-policy", "volatile-ttl"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
