@@ -52,14 +52,13 @@ def thumb_view(request, width, path):
     if media not in src.parents or not src.is_file():
         raise Http404  # ../ bilan media'dan tashqariga chiqib bo'lmaydi
     rel = src.relative_to(media).as_posix()
-    # Faqat bitta (kanonik) nom: "products//a.jpg", "products/./a.jpg" kabi variantlar bilan
-    # bitta rasmdan ko'p nusxa yasab diskni to'ldirib bo'lmasin
-    if not rel.startswith(SOURCE_DIRS) or path != f"{rel}.{rest}.webp":
+    mtime = str(int(src.stat().st_mtime))
+    # Faqat bitta (kanonik) nom: "products/./a.jpg", "...a.jpg.0001796.webp" kabi variantlar bilan
+    # bitta rasmdan ko'p nusxa yasab diskni to'ldirib bo'lmasin; eski mtime'li nom ham qabul qilinmaydi
+    if not rel.startswith(SOURCE_DIRS) or path != f"{rel}.{mtime}.webp":
         raise Http404
-    if int(src.stat().st_mtime) != int(rest):
-        raise Http404  # eski yoki o'ylab topilgan nom — cheksiz fayl yasalmasin
 
-    dest = media / "thumbs" / str(width) / f"{rel}.{rest}.webp"
+    dest = media / "thumbs" / str(width) / f"{rel}.{mtime}.webp"
     if not dest.exists():
         try:
             with Image.open(src) as im:

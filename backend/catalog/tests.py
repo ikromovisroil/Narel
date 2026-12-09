@@ -289,5 +289,6 @@ class ThumbnailTests(APITestCase):
                      f"/media/thumbs/999/{name}.1.webp",               # ruxsat yo'q kenglik
                      "/media/thumbs/400/products/../../etc/passwd.1.webp",
                      thumb_url(self.p.image).replace("products/", "products/./"),  # kanonik bo'lmagan nom
+                     thumb_url(self.p.image).replace(".jpg.", ".jpg.000"),          # mtime oldida nollar
                      "/media/thumbs/400/brands/x.png.1.webp"):         # mahsulot rasmi emas
             self.assertEqual(self.client.get(path).status_code, 404, path)
