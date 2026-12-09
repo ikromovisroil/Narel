@@ -9,7 +9,7 @@ from django.http import HttpResponse
 from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_GET
 
-from .models import Category, Product
+from .models import Category, Product, is_placeholder_image
 
 # Shaxsiy sahifalar qidiruvga kirmaydi. /api/ yopilmaydi: Google sahifani chizishda undan ma'lumot oladi.
 ROBOTS_DISALLOW = ["/seller/", "/cart", "/checkout", "/login", "/orders", "/profile", "/favorites"]
@@ -71,9 +71,10 @@ def google_merchant_feed(request):
            f"<title>Rendershop</title><link>{escape(base)}/</link>",
            "<description>Rendershop — elektronika va maishiy texnika</description>"]
     for p in products.iterator(chunk_size=500):
-        images = [base + f.url for f in [p.image, *(i.image for i in p.images.all())] if f]
+        images = [base + f.url for f in [p.image, *(i.image for i in p.images.all())]
+                  if f and not is_placeholder_image(f.name)]
         if not images:
-            continue  # Google rasmsiz mahsulotni qabul qilmaydi
+            continue  # Google rasmsiz (yoki faqat tasviriy rasmli) mahsulotni qabul qilmaydi
         chain, c = [], p.category
         while c is not None:
             chain.insert(0, c.name)

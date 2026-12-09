@@ -179,6 +179,8 @@ class PrerenderTests(APITestCase):
     def test_google_merchant_feed(self):
         from django.core.files.uploadedfile import SimpleUploadedFile
         Product.objects.create(name="Rasmsiz", slug="rasmsiz", category=self.cat, price=1, stock=1)
+        tasviriy = Product.objects.create(name="Tasviriy", slug="tasviriy", category=self.cat, price=1, stock=1,
+                                          image=SimpleUploadedFile("namuna-t.jpg", b"x", content_type="image/jpeg"))
         self.p.image = SimpleUploadedFile("m.jpg", b"x", content_type="image/jpeg")
         self.p.save()
         try:
@@ -191,8 +193,12 @@ class PrerenderTests(APITestCase):
             self.assertIn("<g:brand>Logitech</g:brand>", xml)
             self.assertIn("<g:image_link>http://testserver/media/products/", xml)
             self.assertNotIn("rasmsiz", xml)
+            self.assertNotIn("tasviriy", xml)  # tasviriy rasm Google'ga mahsulot surati sifatida berilmaydi
+            r = self.client.get("/product/tasviriy")
+            self.assertIn('"image": []', r.content.decode())
         finally:
             self.p.image.delete(save=False)
+            tasviriy.image.delete(save=False)
 
 
 class ProductRatingTests(APITestCase):

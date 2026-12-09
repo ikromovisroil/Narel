@@ -4,6 +4,15 @@ from django.db import models
 from django.utils import timezone
 
 
+PLACEHOLDER_PREFIX = "namuna-"
+
+
+def is_placeholder_image(name) -> bool:
+    """Haqiqiy surat topilmagan mahsulotga qo'yilgan tasviriy rasm (brend + kategoriya belgisi).
+    Saytda ko'rsatiladi, lekin Google'ga mahsulot surati sifatida berilmaydi."""
+    return str(name or "").rsplit("/", 1)[-1].startswith(PLACEHOLDER_PREFIX)
+
+
 class SoftDeleteQuerySet(models.QuerySet):
     def alive(self):
         return self.filter(deleted_at__isnull=True)

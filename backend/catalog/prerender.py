@@ -23,7 +23,7 @@ from django.http import HttpResponse
 from django.utils.html import escape
 from django.views.decorators.http import require_GET
 
-from .models import Category, Product
+from .models import Category, Product, is_placeholder_image
 
 SITE_NAME = "Rendershop"
 # Katalogdagi filtr/qidiruv natijalari alohida sahifa sifatida indekslanmaydi (frontend ham shunday qiladi)
@@ -205,7 +205,8 @@ def product_page(request, slug):
     product_ld = {
         "@type": "Product",
         "name": p.name,
-        "image": images,
+        # tasviriy rasm mahsulotning o'z surati emas — Google'ga berilmaydi
+        "image": [u for u in images if not is_placeholder_image(u)],
         "description": _clean(description)[:5000],
         "category": p.category.name,
         "offers": offer,
