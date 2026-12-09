@@ -27,8 +27,11 @@ function setCanonical(href) {
   el.href = href
 }
 
-function setJsonLd(data) {
-  document.getElementById('seo-jsonld')?.remove()
+function setJsonLd(data, path) {
+  const old = document.getElementById('seo-jsonld')
+  // Server (backend/catalog/prerender.py) shu sahifa uchun to'liqroq schema yozgan bo'lsa — o'sha qoladi
+  if (old?.dataset.path === path) return
+  old?.remove()
   if (!data) return
   const el = document.createElement('script')
   el.type = 'application/ld+json'
@@ -44,7 +47,8 @@ export const absUrl = src => (!src ? '' : /^https?:/.test(src) ? src : window.lo
 function apply({ title, description, image, path, jsonLd, noindex }) {
   const full = title ? `${title} — ${SITE_NAME}` : DEFAULT_TITLE
   const desc = shorten(description) || DEFAULT_DESC
-  const url = window.location.origin + (path ?? window.location.pathname)
+  const pathname = path ?? window.location.pathname
+  const url = window.location.origin + pathname
   document.title = full
   setMeta('name', 'description', desc)
   setMeta('name', 'robots', noindex ? 'noindex, follow' : 'index, follow')
@@ -54,7 +58,7 @@ function apply({ title, description, image, path, jsonLd, noindex }) {
   setMeta('property', 'og:image', absUrl(image) || window.location.origin + '/icon-512.png')
   setMeta('property', 'og:type', jsonLd?.['@type'] === 'Product' ? 'product' : 'website')
   setCanonical(url)
-  setJsonLd(jsonLd)
+  setJsonLd(jsonLd, pathname)
 }
 
 // seo === null — ma'lumot hali yuklanmagan, hech narsa o'zgartirilmaydi

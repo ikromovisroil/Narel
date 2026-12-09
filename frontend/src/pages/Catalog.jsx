@@ -56,7 +56,7 @@ export default function Catalog() {
 
   const filtered = ['search', 'discount', 'is_hit', 'is_new', 'brand', 'price_min', 'price_max'].some(k => params.get(k))
   useSeo(slug && !category ? null : {
-    title,
+    title: category ? `${category.name} — narxlari, Toshkentda sotib olish` : title,  // server ham shunday (prerender.py)
     description: category
       ? `${category.name}: narxlar, xususiyatlar va sotuvda bor mahsulotlar. Rendershop'da qulay narxda sotib oling.`
       : "Rendershop katalogi: elektronika va maishiy texnika — narxlar, xususiyatlar, yetkazib berish.",

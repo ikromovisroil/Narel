@@ -29,7 +29,7 @@ export default function ProductPage() {
   }
   const [commentSummary, setCommentSummary] = useState(null)
   useSeo(p && {
-    title: p.name,
+    title: `${p.name}: narxi va xususiyatlari`,  // server ham shunday beradi (prerender.py)
     description: p.description || `${p.name} — ${p.category.name}${p.brand ? `, ${p.brand.name}` : ''}. `
       + `Narxi ${formatPrice(p.price)}. Rendershop'da sotib oling.`,
     image: p.image || p.images[0]?.image,

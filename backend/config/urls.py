@@ -8,7 +8,8 @@ from rest_framework.authentication import SessionAuthentication
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.views import TokenRefreshView
 
-from catalog.seo import robots_txt, sitemap_xml
+from catalog.prerender import catalog_page, product_page
+from catalog.seo import google_merchant_feed, robots_txt, sitemap_xml
 from catalog.views import BannerViewSet, BrandViewSet, CategoryViewSet, ProductViewSet
 from orders.views import MeView, OrderViewSet
 from orders.account import (
@@ -63,6 +64,11 @@ api_patterns = [
 urlpatterns = [
     path("robots.txt", robots_txt),
     path("sitemap.xml", sitemap_xml),
+    path("google-merchant.xml", google_merchant_feed),
+    # Do'kon sahifalari qidiruv tizimlari uchun tayyor meta bilan (nginx shu yerga uzatadi, catalog/prerender.py)
+    path("product/<str:slug>", product_page),
+    path("catalog", catalog_page),
+    path("catalog/<str:slug>", catalog_page),
     path(settings.DJANGO_ADMIN_URL, admin.site.urls),
     path("api/v1/", include(api_patterns)),
     path("api/", include(api_patterns)),

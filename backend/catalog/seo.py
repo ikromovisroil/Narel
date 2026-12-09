@@ -48,3 +48,55 @@ def sitemap_xml(request):
                    + f"<changefreq>{freq}</changefreq><priority>{prio}</priority></url>")
     out.append("</urlset>")
     return HttpResponse("\n".join(out), content_type="application/xml; charset=utf-8")
+
+
+@require_GET
+@cache_control(public=True, max_age=3600)
+def google_merchant_feed(request):
+    """Google Merchant Center uchun barcha faol mahsulotlar (RSS 2.0, g: maydonlari).
+    Merchant Center → Mahsulotlar → Manbalar → "Fayl / Rejalashtirilgan yuklab olish" ga
+    https://<domen>/google-merchant.xml qo'yiladi — Google uni har kuni o'zi yangilab oladi."""
+    from .prerender import product_description, shorten
+
+    base = _base(request)
+    products = (Product.objects.alive().filter(is_active=True, category__deleted_at__isnull=True)
+                .select_related("category__parent__parent", "brand").prefetch_related("images")
+                .order_by("id"))
+
+    def tag(name, value):
+        return f"<g:{name}>{escape(str(value))}</g:{name}>"
+
+    out = ['<?xml version="1.0" encoding="UTF-8"?>',
+           '<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel>',
+           f"<title>Rendershop</title><link>{escape(base)}/</link>",
+           "<description>Rendershop — elektronika va maishiy texnika</description>"]
+    for p in products.iterator(chunk_size=500):
+        images = [base + f.url for f in [p.image, *(i.image for i in p.images.all())] if f]
+        if not images:
+            continue  # Google rasmsiz mahsulotni qabul qilmaydi
+        chain, c = [], p.category
+        while c is not None:
+            chain.insert(0, c.name)
+            c = c.parent
+        item = [
+            tag("id", p.id),
+            tag("title", p.name[:150]),
+            tag("description", shorten(product_description(p), 5000)),
+            tag("link", f"{base}/product/{p.slug}"),
+            tag("image_link", images[0]),
+            *(tag("additional_image_link", u) for u in list(dict.fromkeys(images[1:]))[:10]),
+            tag("availability", "in_stock" if p.stock > 0 else "out_of_stock"),
+            tag("condition", "new"),
+            tag("product_type", " > ".join(chain)),
+        ]
+        if p.old_price and p.old_price > p.price:
+            item += [tag("price", f"{int(p.old_price)} UZS"), tag("sale_price", f"{int(p.price)} UZS")]
+        else:
+            item.append(tag("price", f"{int(p.price)} UZS"))
+        if p.brand:
+            item.append(tag("brand", p.brand.name))
+        # Shtrix-kod (GTIN) bazada yo'q — Google'ga shuni aytamiz, aks holda ogohlantirish beradi
+        item.append(tag("identifier_exists", "no"))
+        out.append("<item>" + "".join(item) + "</item>")
+    out.append("</channel></rss>")
+    return HttpResponse("\n".join(out), content_type="application/xml; charset=utf-8")

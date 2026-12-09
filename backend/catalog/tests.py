@@ -103,6 +103,98 @@ class SeoTests(APITestCase):
             self.assertNotIn(hidden + "<", xml)
 
 
+class PrerenderTests(APITestCase):
+    """Mahsulot/katalog sahifalari serverdan tayyor title, description, schema va matn bilan keladi."""
+    INDEX = ('<!doctype html><html lang="uz"><head><meta charset="UTF-8" />\n'
+             '<title>Rendershop — elektronika</title>\n'
+             '<meta name="description" content="standart" />\n'
+             '<meta property="og:title" content="standart" />\n'
+             '<script type="module" src="/assets/app-abc.js"></script>\n'
+             '</head><body><div id="root"></div></body></html>')
+
+    def setUp(self):
+        import os, tempfile
+        fd, self.index_path = tempfile.mkstemp(suffix=".html")
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(self.INDEX)
+        os.environ["SHOP_INDEX_FILE"] = self.index_path
+        os.environ.pop("SHOP_INDEX_URL", None)
+        self.cat = Category.objects.create(name="Sichqonchalar", name_ru="Мыши", slug="sichqonchalar")
+        brand = Brand.objects.create(name="Logitech", slug="logitech")
+        self.p = Product.objects.create(name='Sichqoncha "M185" <simsiz>', slug="m185", category=self.cat,
+                                        brand=brand, price=49000, old_price=59000, stock=3, sku="M185")
+        ProductSpec.objects.create(product=self.p, name="Ulanish", value="USB radio")
+
+    def tearDown(self):
+        import os
+        os.environ.pop("SHOP_INDEX_FILE", None)
+        os.remove(self.index_path)
+
+    def test_product_page(self):
+        import json, re
+        r = self.client.get("/product/m185")
+        self.assertEqual(r.status_code, 200)
+        html = r.content.decode()
+        self.assertEqual(html.count("<title>"), 1)
+        self.assertIn("<title>Sichqoncha &quot;M185&quot; &lt;simsiz&gt;: narxi va xususiyatlari — Rendershop</title>",
+                      html)
+        self.assertNotIn('content="standart"', html)
+        self.assertIn('<link rel="canonical" href="http://testserver/product/m185" />', html)
+        self.assertIn('<script type="module" src="/assets/app-abc.js">', html)  # React baribir yuklanadi
+        self.assertIn("49 000 so'm", html)
+        self.assertIn("<th>Ulanish</th><td>USB radio</td>", html)
+        self.assertIn('<a href="/catalog/sichqonchalar">Sichqonchalar</a>', html)
+        ld = json.loads(re.search(r'<script type="application/ld\+json"[^>]*>(.*?)</script>', html, re.S).group(1))
+        product, crumbs = ld["@graph"]
+        self.assertEqual(product["offers"]["price"], "49000")
+        self.assertEqual(product["offers"]["priceCurrency"], "UZS")
+        self.assertEqual(product["offers"]["availability"], "https://schema.org/InStock")
+        self.assertEqual(product["brand"]["name"], "Logitech")
+        self.assertEqual([i["name"] for i in crumbs["itemListElement"]][-2:], ["Sichqonchalar", self.p.name])
+
+    def test_category_page_and_filters(self):
+        html = self.client.get("/catalog/sichqonchalar").content.decode()
+        self.assertIn("<title>Sichqonchalar — narxlari, Toshkentda sotib olish — Rendershop</title>", html)
+        self.assertIn('<a href="/product/m185">', html)
+        self.assertIn("1 ta mahsulot, narxlar 49 000 so&#x27;mdan", html)
+        self.assertIn('content="index, follow"', html)
+        html = self.client.get("/catalog/sichqonchalar?search=x").content.decode()
+        self.assertIn('content="noindex, follow"', html)
+        html = self.client.get("/catalog").content.decode()
+        self.assertIn('<a href="/catalog/sichqonchalar">', html)
+
+    def test_hidden_and_missing_are_404(self):
+        self.p.is_active = False
+        self.p.save()
+        for url in ("/product/m185", "/product/yoq", "/catalog/yoq"):
+            r = self.client.get(url)
+            self.assertEqual(r.status_code, 404, url)
+            self.assertIn('<div id="root">', r.content.decode())  # React "topilmadi" deb chizadi
+
+    def test_no_index_html_gives_503(self):
+        import os
+        os.environ["SHOP_INDEX_FILE"] = self.index_path + ".yoq"
+        self.assertEqual(self.client.get("/product/m185").status_code, 503)  # nginx oddiy index.html beradi
+
+    def test_google_merchant_feed(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        Product.objects.create(name="Rasmsiz", slug="rasmsiz", category=self.cat, price=1, stock=1)
+        self.p.image = SimpleUploadedFile("m.jpg", b"x", content_type="image/jpeg")
+        self.p.save()
+        try:
+            r = self.client.get("/google-merchant.xml")
+            self.assertEqual(r.status_code, 200)
+            xml = r.content.decode()
+            self.assertIn("<g:link>http://testserver/product/m185</g:link>", xml)
+            self.assertIn("<g:price>59000 UZS</g:price><g:sale_price>49000 UZS</g:sale_price>", xml)
+            self.assertIn("<g:availability>in_stock</g:availability>", xml)
+            self.assertIn("<g:brand>Logitech</g:brand>", xml)
+            self.assertIn("<g:image_link>http://testserver/media/products/", xml)
+            self.assertNotIn("rasmsiz", xml)
+        finally:
+            self.p.image.delete(save=False)
+
+
 class ProductRatingTests(APITestCase):
     def test_default_and_average(self):
         from django.contrib.auth.models import User

@@ -37,6 +37,8 @@ services:
       CORS_ALLOWED_ORIGINS: https://${DOMAIN}
       SITE_URL: https://${DOMAIN}
       ADMIN_PANEL_URL: https://${DOMAIN}/seller
+      # Mahsulot/katalog sahifalariga SEO meta yozish uchun do'kon index.html'i (nginx ichki porti)
+      SHOP_INDEX_URL: http://nginx:8081/index.html
     volumes:
       - media:/app/media
       - static:/app/staticfiles
