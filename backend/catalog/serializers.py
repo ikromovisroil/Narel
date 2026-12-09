@@ -5,6 +5,7 @@ from comments.models import Comment
 
 from .i18n import get_lang, localized
 from .models import Banner, Brand, Category, Product, ProductImage, ProductSpec
+from .thumbs import thumb_url
 
 
 class LangMixin:
@@ -85,8 +86,16 @@ class ProductListSerializer(LangMixin, serializers.ModelSerializer):
         fields = [
             "id", "name", "slug", "price", "old_price", "discount_percent",
             "monthly_price", "stock", "image", "brand", "category", "is_hit", "is_new", "rating", "ratings_count",
-            "views",
+            "views", "thumb",
         ]
+
+    thumb = serializers.SerializerMethodField()
+
+    def get_thumb(self, obj) -> str | None:
+        """Kartochka uchun 400 px WebP (asl rasm 1000 px JPEG)."""
+        url = thumb_url(obj.image)
+        request = self.context.get("request")
+        return request.build_absolute_uri(url) if url and request else url
 
     def get_name(self, obj):
         return localized(obj, "name", self.lang)

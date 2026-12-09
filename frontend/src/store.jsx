@@ -57,7 +57,7 @@ export function StoreProvider({ children }) {
   const addToCart = (p, qty = 1) => setCart(items => {
     const found = items.find(i => i.id === p.id)
     if (found) return items.map(i => i.id === p.id ? { ...i, qty: Math.min(i.qty + qty, p.stock) } : i)
-    return [...items, { id: p.id, slug: p.slug, name: p.name, price: p.price, image: p.image, stock: p.stock, qty }]
+    return [...items, { id: p.id, slug: p.slug, name: p.name, price: p.price, image: p.image, thumb: p.thumb, stock: p.stock, qty }]
   })
   const setQty = (id, qty) => setCart(items =>
     items.map(i => i.id === id ? { ...i, qty: Math.max(1, Math.min(qty, i.stock)) } : i))
@@ -82,7 +82,7 @@ export function StoreProvider({ children }) {
   const favoriteFields = p => ({
     id: p.id, slug: p.slug, name: p.name, price: p.price, old_price: p.old_price,
     discount_percent: p.discount_percent, monthly_price: p.monthly_price, stock: p.stock,
-    image: p.image, is_hit: p.is_hit, is_new: p.is_new,
+    image: p.image, thumb: p.thumb, is_hit: p.is_hit, is_new: p.is_new,
   })
   const isFavorite = id => favorites.some(f => f.id === id)
   const toggleFavorite = p => {
@@ -119,7 +119,7 @@ export function StoreProvider({ children }) {
   const pushedCart = useRef('')
   const cartBody = items => items.map(i => ({ product: i.id, quantity: i.qty }))
   const cartFromServer = res => res.items.map(({ product: p, quantity }) => ({
-    id: p.id, slug: p.slug, name: p.name, price: p.price, image: p.image, stock: p.stock, qty: quantity,
+    id: p.id, slug: p.slug, name: p.name, price: p.price, image: p.image, thumb: p.thumb, stock: p.stock, qty: quantity,
   }))
 
   useEffect(() => {

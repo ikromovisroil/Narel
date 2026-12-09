@@ -20,7 +20,7 @@ export default function ProductCard({ p }) {
     <div className="card">
       <div className="card-media">
         <Link to={`/product/${p.slug}`} className="card-img">
-          <ProductImage src={p.image} alt={p.name} />
+          <ProductImage src={p.thumb || p.image} alt={p.name} />
         </Link>
         <div className="card-badges">
           {p.discount_percent > 0 && <span className="tag tag-sale">-{p.discount_percent}%</span>}

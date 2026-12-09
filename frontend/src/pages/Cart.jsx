@@ -34,7 +34,7 @@ export default function Cart() {
         <div className="cart-items">
           {cart.map(i => (
             <div key={i.id} className="cart-row">
-              <Link to={`/product/${i.slug}`} className="cart-img"><ProductImage src={i.image} alt={i.name} /></Link>
+              <Link to={`/product/${i.slug}`} className="cart-img"><ProductImage src={i.thumb || i.image} alt={i.name} /></Link>
               <div className="cart-name">
                 <Link to={`/product/${i.slug}`}>{i.name}</Link>
                 <span className={`cart-stock ${i.stock > 0 ? 'muted' : 'danger-text'}`}>

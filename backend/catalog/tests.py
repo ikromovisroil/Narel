@@ -237,3 +237,54 @@ class ProductViewsTests(APITestCase):
         self.assertEqual(self.client.get("/api/products/").json()["results"][0]["views"] >= 0, True)
         self.assertEqual(Product.objects.get(pk=p.pk).updated_at, before)
         self.assertEqual(self.client.post("/api/products/yopiq/view/").status_code, 404)
+
+
+class ThumbnailTests(APITestCase):
+    """Kartochka uchun kichik WebP: ro'yxatda thumb manzili, birinchi so'rovda yasaladi, begona yo'llar yopiq."""
+
+    def setUp(self):
+        import io
+        import tempfile
+
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from django.test import override_settings
+        from PIL import Image
+
+        self.tmp = tempfile.TemporaryDirectory()
+        self.settings_ctx = override_settings(MEDIA_ROOT=self.tmp.name)
+        self.settings_ctx.enable()
+        buf = io.BytesIO()
+        Image.new("RGB", (1000, 1000), (200, 30, 30)).save(buf, "JPEG")
+        cat = Category.objects.create(name="Monitor", slug="monitor")
+        self.p = Product.objects.create(name="M", slug="m", category=cat, price=1, stock=1,
+                                        image=SimpleUploadedFile("m.jpg", buf.getvalue(), content_type="image/jpeg"))
+
+    def tearDown(self):
+        self.settings_ctx.disable()
+        self.tmp.cleanup()
+
+    def test_thumb_generated_once_and_small(self):
+        import io
+
+        from PIL import Image
+
+        thumb = self.client.get("/api/products/").json()["results"][0]["thumb"]
+        self.assertRegex(thumb, r"^http://testserver/media/thumbs/400/products/m[^/]*\.jpg\.\d+\.webp$")
+        path = thumb.removeprefix("http://testserver")
+        r = self.client.get(path)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r["Content-Type"], "image/webp")
+        im = Image.open(io.BytesIO(b"".join(r.streaming_content)))
+        r.close()
+        self.assertEqual(im.size, (400, 400))
+        again = self.client.get(path)  # ikkinchi marta — diskdagisi
+        self.assertEqual(again.status_code, 200)
+        again.close()
+
+    def test_bad_paths_rejected(self):
+        name = self.p.image.name
+        for path in (f"/media/thumbs/400/{name}.1.webp",               # mtime mos emas
+                     f"/media/thumbs/999/{name}.1.webp",               # ruxsat yo'q kenglik
+                     "/media/thumbs/400/products/../../etc/passwd.1.webp",
+                     "/media/thumbs/400/brands/x.png.1.webp"):         # mahsulot rasmi emas
+            self.assertEqual(self.client.get(path).status_code, 404, path)

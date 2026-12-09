@@ -3,7 +3,7 @@
 #   docker compose -f docker-compose.prod.yml up -d --build
 #   ./deploy/ssl.sh                      (birinchi marta — SSL sertifikat)
 # Bitta domen: /  — do'kon, /seller/ — admin panel, /admin/ — Django admin, /api/ — API.
-# Servislar: db (PostgreSQL), backend (Django + Gunicorn), nginx (do'kon, admin, HTTPS), certbot, backup.
+# Servislar: db (PostgreSQL), redis (kesh), backend (Django + Gunicorn), nginx (do'kon, admin, HTTPS), certbot, backup.
 name: rendershop
 
 services:
@@ -39,12 +39,27 @@ services:
       ADMIN_PANEL_URL: https://${DOMAIN}/seller
       # Mahsulot/katalog sahifalariga SEO meta yozish uchun do'kon index.html'i (nginx ichki porti)
       SHOP_INDEX_URL: http://nginx:8081/index.html
+      # Kesh, limitlar va kirish bloklari — operativ xotirada (bazaga qaraganda ancha tez)
+      REDIS_URL: redis://redis:6379/0
     volumes:
       - media:/app/media
       - static:/app/staticfiles
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # Tezkor kesh: faqat xotirada (diskka yozilmaydi), 128 MB dan oshsa eng eski kalitlar chiqariladi
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
   nginx:
     build:

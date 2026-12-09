@@ -10,6 +10,7 @@ from rest_framework_simplejwt.views import TokenRefreshView
 
 from catalog.prerender import catalog_page, product_page
 from catalog.seo import google_merchant_feed, robots_txt, sitemap_xml
+from catalog.thumbs import thumb_view
 from catalog.views import BannerViewSet, BrandViewSet, CategoryViewSet, ProductViewSet
 from orders.views import MeView, OrderViewSet
 from orders.account import (
@@ -65,6 +66,8 @@ urlpatterns = [
     path("robots.txt", robots_txt),
     path("sitemap.xml", sitemap_xml),
     path("google-merchant.xml", google_merchant_feed),
+    # Kartochka uchun kichik WebP: nginx diskda topmasa shu yerga uzatadi (catalog/thumbs.py)
+    path("media/thumbs/<int:width>/<path:path>", thumb_view),
     # Do'kon sahifalari qidiruv tizimlari uchun tayyor meta bilan (nginx shu yerga uzatadi, catalog/prerender.py)
     path("product/<str:slug>", product_page),
     path("catalog", catalog_page),

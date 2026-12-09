@@ -134,6 +134,21 @@ server {
     }
 
     # ---- Rasmlar va Django statik fayllari (diskdan to'g'ridan-to'g'ri) ----
+    # Kartochka uchun kichik WebP: bor bo'lsa diskdan, yo'q bo'lsa Django yasab beradi (catalog/thumbs.py)
+    location ^~ /media/thumbs/ {
+        root /srv;
+        expires 30d;
+        access_log off;
+        try_files $uri @thumb;
+    }
+
+    location @thumb {
+        proxy_pass http://django;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
     location /media/ {
         alias /srv/media/;
         expires 30d;
